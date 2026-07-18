@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#232323">
+<title>הבאקס · הערכת מאמן</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="הערכת מאמן">
+<style>
+  :root{
+    --ink:#1c1c1e; --paper:#f6f5f2; --card:#ffffff;
+    --accent:#d64541; --accent-dark:#b03330;
+    --dark:#232323; --dark2:#2f2f2f;
+    --ok:#2e8b57; --muted:#8a8a8e; --line:#e6e4df;
+    --gold:#f0b429;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:-apple-system,"Segoe UI","Heebo","Assistant",Arial,sans-serif; background:var(--paper); color:var(--ink); padding:16px; max-width:860px; margin:0 auto; padding-bottom:90px;}
+
+  header.top{background:var(--dark); color:#fff; border-radius:18px; padding:24px 22px; margin-bottom:14px;}
+  header.top h1{font-size:26px; letter-spacing:.5px;}
+  header.top h1 span{color:var(--accent);}
+  header.top p.sub{color:#c9c9c9; font-size:13.5px; margin-top:6px;}
+  .meta{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-top:16px;}
+  .meta label{display:block; font-size:11.5px; color:#bdbdbd; margin-bottom:4px;}
+  .meta input{width:100%; border:none; border-radius:9px; padding:9px 10px; font-size:14px; background:#3a3a3a; color:#fff; font-family:inherit;}
+  .meta input::placeholder{color:#8f8f8f;}
+
+  /* טאבים */
+  .tabs{display:flex; gap:8px; margin-bottom:14px;}
+  .tabs button{flex:1; border:none; border-radius:12px; padding:12px 8px; font-size:14.5px; font-weight:700; cursor:pointer; font-family:inherit; background:var(--card); color:var(--muted); border:1px solid var(--line);}
+  .tabs button.active{background:var(--dark); color:#fff; border-color:var(--dark);}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .scale-card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px; font-size:13px;}
+  .scale-card .chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; align-items:center;}
+  .chip{border-radius:999px; padding:4px 12px; font-weight:600; font-size:12.5px; background:#efeeea; color:#666;}
+  .chip.thr{background:var(--accent); color:#fff;}
+  .chip.top{background:#fdf1d6; color:#8a6410;}
+  .scale-card .note{color:var(--muted);}
+
+  .focus{background:#fdf6e7; border:1px solid #f0e2bd; border-radius:14px; padding:14px 16px; margin-bottom:14px;}
+  .focus h3{font-size:14.5px; margin-bottom:4px;}
+  .focus p{font-size:12.5px; color:#7a6a3f; margin-bottom:8px;}
+  .focus input{width:100%; border:1px dashed #d9c58a; background:#fffdf6; border-radius:9px; padding:10px; font-size:13.5px; font-family:inherit;}
+
+  .domain{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; border-inline-start:5px solid var(--dark);}
+  .domain.core{border-inline-start-color:var(--accent);}
+  .dhead{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;}
+  .dnum{background:var(--dark); color:#fff; width:30px; height:30px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-weight:700; flex-shrink:0;}
+  .domain.core .dnum{background:var(--accent);}
+  .dhead h2{font-size:17px;}
+  .tag{font-size:11px; background:#efeeea; color:#666; padding:3px 9px; border-radius:999px;}
+  .tag.heart{background:#fbe4e3; color:var(--accent-dark);}
+  .weight{margin-inline-start:auto; font-size:12px; font-weight:700; color:#555; background:#efeeea; padding:4px 10px; border-radius:999px;}
+  .star{color:var(--gold); font-size:16px;}
+
+  .checks{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:6px 18px; margin-bottom:12px;}
+  .checks label{display:flex; gap:8px; align-items:flex-start; font-size:13.5px; cursor:pointer; line-height:1.45;}
+  .checks input{margin-top:3px; accent-color:var(--accent); width:16px; height:16px; flex-shrink:0;}
+
+  .levels{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px;}
+  .lvl{position:relative; border:1.5px solid var(--line); background:#fafaf8; border-radius:12px; padding:10px 6px; text-align:center; cursor:pointer; transition:all .15s;}
+  .lvl .n{font-size:12px; color:var(--muted);}
+  .lvl .t{font-weight:700; font-size:13.5px; margin-top:2px;}
+  .lvl .thr-badge{position:absolute; top:-9px; inset-inline-start:50%; transform:translateX(50%); background:var(--ok); color:#fff; font-size:10px; padding:1px 8px; border-radius:999px;}
+  .lvl:hover{border-color:#bbb;}
+  .lvl.sel{border-color:var(--accent); background:#fbe9e8;}
+  .lvl.sel .t{color:var(--accent-dark);}
+  .lvl.sug:not(.sel){border-style:dashed; border-color:var(--gold); background:#fffaf0;}
+  .lvl .sug-badge{position:absolute; bottom:-9px; inset-inline-start:50%; transform:translateX(50%); background:var(--gold); color:#4a3607; font-size:10px; padding:1px 8px; border-radius:999px; white-space:nowrap;}
+  .domain textarea{width:100%; border:1px solid var(--line); border-radius:10px; padding:9px 10px; font-size:13px; font-family:inherit; resize:vertical; min-height:38px; background:#fcfcfb;}
+  .lbl-s{font-size:11.5px; color:var(--muted); margin-bottom:4px; display:block;}
+
+  .final{background:var(--card); border:2px solid var(--dark); border-radius:16px; padding:18px 16px; margin-bottom:14px;}
+  .final h2{font-size:17px; margin-bottom:2px;}
+  .final .sub2{font-size:12.5px; color:var(--muted); margin-bottom:12px;}
+  .final .bigscore{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;}
+  .final .bigscore .num{font-size:42px; font-weight:800; line-height:1;}
+  .final .bigscore .num small{font-size:18px; font-weight:400; color:var(--muted);}
+  .final .bigscore .status{font-size:13.5px; padding:5px 14px; border-radius:999px; background:#e3e2dd; color:#555; font-weight:700;}
+  .final .bigscore .status.ok{background:var(--ok); color:#fff;}
+  .final .bigscore .status.lead{background:var(--gold); color:#4a3607;}
+  .final .row2{display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-top:1px solid var(--line); font-size:13.5px;}
+  .final .row2 .val{font-weight:800;}
+  .final .row2 .val.miss{color:var(--accent); font-size:12px;}
+
+  .outcome{background:linear-gradient(135deg,#1f3d2e,#2e6547); color:#fff; border-radius:16px; padding:18px 16px; margin-bottom:14px;}
+  .outcome h2{font-size:17px; margin-bottom:4px;}
+  .outcome p{font-size:12.5px; color:#cfe3d6; margin-bottom:12px;}
+  .outcome .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px;}
+  .outcome .cell{background:rgba(255,255,255,.1); border-radius:11px; padding:10px;}
+  .outcome .cell b{display:block; font-size:13.5px; margin-bottom:6px;}
+  .outcome input{width:100%; border:none; border-radius:8px; padding:8px 9px; font-size:13px; font-family:inherit;}
+
+  .reflect{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px;}
+  .reflect h2{font-size:16px; margin-bottom:4px;}
+  .reflect p{font-size:12.5px; color:var(--muted); margin-bottom:10px;}
+  .reflect textarea{width:100%; border:1.5px solid var(--accent); border-radius:10px; padding:10px; font-size:14px; font-family:inherit; min-height:64px;}
+  .sig{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:14px;}
+  .sig label{font-size:11.5px; color:var(--muted); display:block; margin-bottom:3px;}
+  .sig input{width:100%; border:none; border-bottom:1.5px solid #bbb; padding:7px 2px; font-size:14px; background:transparent; font-family:inherit;}
+
+  .scorebar{position:fixed; bottom:10px; inset-inline:0; margin:0 auto; max-width:828px; width:calc(100% - 32px); background:var(--dark); color:#fff; border-radius:16px; padding:12px 16px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; box-shadow:0 6px 24px rgba(0,0,0,.25); z-index:40;}
+  .scorebar .big{font-size:24px; font-weight:800;}
+  .scorebar .big small{font-size:13px; font-weight:400; color:#bbb;}
+  .scorebar .status{font-size:13px; padding:4px 12px; border-radius:999px; background:#4a4a4a;}
+  .scorebar .status.ok{background:var(--ok);}
+  .scorebar .status.lead{background:var(--gold); color:#4a3607;}
+  .scorebar .bar{flex:1; min-width:120px; height:8px; background:#4a4a4a; border-radius:99px; overflow:hidden;}
+  .scorebar .bar i{display:block; height:100%; width:0%; background:var(--accent); border-radius:99px; transition:width .3s;}
+  .scorebar .missing{font-size:11.5px; color:#c9c9c9;}
+  .btns{display:flex; gap:8px; flex-wrap:wrap;}
+  .btns button{border:none; border-radius:10px; padding:9px 14px; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit;}
+  #printBtn{background:#efeeea; color:var(--ink);}
+  #copyBtn{background:#efeeea; color:var(--ink);}
+  #waBtn{background:#25d366; color:#fff;}
+
+  .req{font-size:10px; font-weight:700; background:var(--accent); color:#fff; padding:2px 7px; border-radius:999px; vertical-align:middle;}
+  .opt{font-size:10px; font-weight:700; background:#e3e2dd; color:#777; padding:2px 7px; border-radius:999px; vertical-align:middle;}
+  .howto{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px;}
+  .howto h3{font-size:15px; margin-bottom:8px;}
+  .howto ol{padding-inline-start:20px; display:grid; gap:7px; font-size:13.5px; line-height:1.55;}
+  .howto .legend{margin-top:10px; font-size:12.5px; color:var(--muted); display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+  .hint{font-size:11.5px; color:var(--muted); margin-bottom:5px; display:flex; align-items:center; gap:6px;}
+
+  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; z-index:99; padding:16px;}
+  .overlay.show{display:flex;}
+  .sheet{background:#fff; border-radius:18px; max-width:520px; width:100%; padding:20px; max-height:85vh; display:flex; flex-direction:column; gap:12px; overflow:auto;}
+  .sheet h3{font-size:16px;}
+  .sheet p{font-size:12.5px; color:var(--muted);}
+  .sheet textarea{width:100%; flex:1; min-height:180px; border:1px solid var(--line); border-radius:10px; padding:10px; font-size:13px; font-family:inherit; direction:rtl;}
+  .sheet .row{display:flex; gap:8px; flex-wrap:wrap;}
+  .sheet a.walink{flex:1; text-align:center; background:#25d366; color:#fff; text-decoration:none; font-weight:700; border-radius:10px; padding:12px; font-size:14.5px;}
+  .sheet button{border:none; border-radius:10px; padding:12px 14px; font-size:13.5px; font-weight:700; cursor:pointer; font-family:inherit; background:#efeeea;}
+
+  /* ===== מסך היסטוריה וצוות ===== */
+  .hcard{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px;}
+  .hcard h2{font-size:17px; margin-bottom:8px;}
+  .hcard .pick{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .hcard select{flex:1; min-width:160px; border:1.5px solid var(--line); border-radius:10px; padding:10px; font-size:15px; font-family:inherit; background:#fcfcfb;}
+  .hcard .refresh{border:none; background:#efeeea; border-radius:10px; padding:10px 12px; font-weight:700; cursor:pointer; font-family:inherit; font-size:13px;}
+  .cloudstat{font-size:11.5px; color:var(--muted); margin-top:8px;}
+
+  .lastbox{background:linear-gradient(135deg,#232323,#3a3a3a); color:#fff; border-radius:16px; padding:18px 16px; margin-bottom:14px;}
+  .lastbox .who{font-size:13px; color:#bbb; margin-bottom:6px;}
+  .lastbox .row{display:flex; align-items:center; gap:14px; flex-wrap:wrap;}
+  .lastbox .num{font-size:40px; font-weight:800; line-height:1;}
+  .lastbox .num small{font-size:16px; color:#bbb; font-weight:400;}
+  .lastbox .verdict{font-size:14px; font-weight:700; padding:6px 14px; border-radius:999px;}
+  .lastbox .verdict.ok{background:var(--ok);}
+  .lastbox .verdict.no{background:var(--accent);}
+  .lastbox .cnt{font-size:12px; color:#bbb; margin-top:8px;}
+
+  .trend{display:flex; gap:5px; align-items:flex-end; height:60px; margin-top:12px; overflow-x:auto; padding-bottom:2px;}
+  .trend .b{flex:0 0 26px; display:flex; flex-direction:column; align-items:center; gap:3px;}
+  .trend .b i{display:block; width:22px; border-radius:5px 5px 0 0; background:var(--accent);}
+  .trend .b i.ok{background:var(--ok);}
+  .trend .b i.lead{background:var(--gold);}
+  .trend .b span{font-size:9px; color:var(--muted);}
+
+  .evrow{border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; background:#fcfcfb;}
+  .evrow .top{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; cursor:pointer;}
+  .evrow .meta2{font-size:12px; color:var(--muted);}
+  .evrow .sc{font-weight:800; font-size:17px;}
+  .badge{font-size:11px; font-weight:700; padding:3px 10px; border-radius:999px;}
+  .badge.ok{background:#dff2e6; color:var(--ok);}
+  .badge.no{background:#fbe4e3; color:var(--accent-dark);}
+  .badge.part{background:#fdf1d6; color:#8a6410;}
+  .evrow .detail{display:none; margin-top:10px; border-top:1px solid var(--line); padding-top:10px;}
+  .evrow .detail.show{display:block;}
+  .evrow .drow{display:flex; justify-content:space-between; font-size:12.5px; padding:3px 0; gap:8px;}
+  .evrow .drow .n{color:#555;}
+  .evrow .goal{margin-top:8px; font-size:12.5px; background:#fdf6e7; border:1px solid #f0e2bd; border-radius:8px; padding:8px 10px; color:#7a6a3f;}
+  .empty{text-align:center; color:var(--muted); font-size:13.5px; padding:24px 10px;}
+
+  table.team{width:100%; border-collapse:collapse; font-size:13px; margin-top:6px;}
+  table.team th,table.team td{padding:8px 6px; text-align:center; border-bottom:1px solid var(--line);}
+  table.team th{font-size:11.5px; color:var(--muted); font-weight:700;}
+  table.team td.name{text-align:start; font-weight:700;}
+  table.team .pill{font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px;}
+  table.team .pill.ok{background:#dff2e6; color:var(--ok);}
+  table.team .pill.no{background:#fbe4e3; color:var(--accent-dark);}
+  table.team .pill.part{background:#fdf1d6; color:#8a6410;}
+  .lockbox{text-align:center; padding:20px 10px;}
+  .lockbox button{border:none; background:var(--dark); color:#fff; border-radius:12px; padding:12px 20px; font-size:14.5px; font-weight:700; cursor:pointer; font-family:inherit;}
+
+  @media print{
+    body{background:#fff; padding:0; font-size:12px; padding-bottom:0;}
+    .scorebar{position:static; box-shadow:none; color:#000; background:#eee; width:100%;}
+    .scorebar .big,.scorebar .missing{color:#000;}
+    .btns,.tabs{display:none;}
+    .domain,.reflect,.scale-card,.focus{break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>הבאקס <span>·</span> הערכת מאמן <span style="font-size:12px; background:#3a3a3a; color:#9ad1a8; padding:3px 10px; border-radius:999px; vertical-align:middle; letter-spacing:0;">חי</span></h1>
+  <p class="sub">קרוספיט · 6 תחומים בדירוג 4 רמות — האנשים קודם, המקצועיות בעקבותיהם. לחפיפה, להערכה ולרפלקציה־עצמית.</p>
+  <p class="sub" style="margin-top:4px; color:#9ad1a8;">📱 ממלאים מהטלפון תוך כדי השיעור → בסוף "שמור ושלח" — נשמר לצמיתות וגם נשלח בוואטסאפ.</p>
+  <div class="meta">
+    <div><label>שם המאמן/ת — על מי המשוב <span class="req">חובה</span></label><input id="coachName" list="coachList" placeholder="בחר או הקלד שם"></div>
+    <div><label>שיעור / שעה <span class="opt">רשות</span></label><input id="classInfo" placeholder="למשל: WOD 18:00"></div>
+    <div><label>מעריך/ה — מי ממלא <span class="req">חובה</span></label><input id="evalName" list="coachList" placeholder="בחר או הקלד שם"></div>
+    <div><label>תאריך <span class="opt">רשות</span></label><input type="date" id="evalDate"></div>
+  </div>
+  <datalist id="coachList"></datalist>
+</header>
+
+<div class="tabs">
+  <button id="tabFill" class="active" type="button">📝 מילוי הערכה</button>
+  <button id="tabHist" type="button">📊 היסטוריה וצוות</button>
+</div>
+
+<!-- ============ מסך מילוי ============ -->
+<div id="viewFill" class="view active">
+
+<div class="scale-card">
+  <div class="chips">
+    <b style="font-size:13px;">סולם:</b>
+    <span class="chip">1 · מתחיל</span>
+    <span class="chip">2 · מתפתח</span>
+    <span class="chip thr">3 · מבוסס</span>
+    <span class="chip top">4 · מוביל</span>
+  </div>
+  <div class="note">רמה 3 (מבוסס) = סף להעברת שיעורים לבד · <span class="star">★</span> = תחום ליבה (משקל כבד)</div>
+</div>
+
+<div class="howto">
+  <h3>🧭 איך ממלאים? 3 שלבים פשוטים</h3>
+  <ol>
+    <li><b>לפני השיעור (2 דק'):</b> מלאו את הפרטים למעלה, ושאלו את המאמן על מה הוא רוצה משוב הפעם — כתבו בשדה "שיחת מיקוד".</li>
+    <li><b>תוך כדי השיעור:</b> בכל אחד מ־6 התחומים — סמנו ✓ על מה שראיתם בפועל. <b>הרמה (1–4) תיבחר אוטומטית לפי הסימונים</b> — ואם אתם לא מסכימים, לחצו בעצמכם על רמה אחרת. הערה עם דוגמה קונקרטית מהשיעור שווה זהב.</li>
+    <li><b>אחרי השיעור (5 דק'):</b> שיחה קצרה עם המאמן, כתבו יחד יעד אחד קטן לפעם הבאה — ולחצו על "שמור ושלח" למטה.</li>
+  </ol>
+  <div class="legend"><span class="req">חובה</span> שם המאמן, שם הממלא, דירוג 1–4 בכל תחום, ויעד אחד בסוף · <span class="opt">רשות</span> כל השאר — כל תוספת משפרת את המשוב</div>
+</div>
+
+<div class="focus">
+  <h3>① שיחת מיקוד לפני התצפית <span class="opt">רשות · מומלץ</span></h3>
+  <p>על איזה תחום המאמן ביקש משוב הפעם? (המאמן בוחר את המוקד)</p>
+  <input id="focusInput" placeholder='לדוגמה: תחום 5 — לתת תיקון אחד ולוודא שהוא נקלט'>
+</div>
+
+<!-- 1 -->
+<div class="domain core" data-w="20">
+  <div class="dhead">
+    <div class="dnum">1</div>
+    <h2>נוכחות, יחס וקשר</h2>
+    <span class="star">★</span>
+    <span class="tag heart">ליבה · אנשים</span>
+    <span class="weight">משקל 20%</span>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox">קשר אישי — שמות, קשר עין, "כיף שבאת"</label>
+    <label><input type="checkbox">אנרגיה ומצב רוח שמדביקים את השיעור</label>
+    <label><input type="checkbox">יחס שווה — אקסטרה לחדשים ולמתקשים, לא רק לחזקים</label>
+    <label><input type="checkbox">מרחב בטוח ולא־שיפוטי — מותר לסקייל, מותר לטעות</label>
+  </div>
+  <div class="levels">
+    <div class="lvl" data-v="1"><div class="n">1</div><div class="t">מתחיל</div></div>
+    <div class="lvl" data-v="2"><div class="n">2</div><div class="t">מתפתח</div></div>
+    <div class="lvl" data-v="3"><span class="thr-badge">סף</span><div class="n">3</div><div class="t">מבוסס</div></div>
+    <div class="lvl" data-v="4"><div class="n">4</div><div class="t">מוביל</div></div>
+  </div>
+  <span class="lbl-s">הערה / דוגמה מהשיעור</span>
+  <textarea></textarea>
+</div>
+
+<!-- 2 -->
+<div class="domain" data-w="15">
+  <div class="dhead">
+    <div class="dnum">2</div>
+    <h2>ניהול קבוצה וקצב</h2>
+    <span class="tag">מאמץ · זרימה</span>
+    <span class="weight">משקל 15%</span>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox">תדריך לוח קצר וברור — מטרה, סטימולוס, סטנדרטים, טיימליין</label>
+    <label><input type="checkbox">מרחב וציוד מאורגנים מראש, מעברים חלקים בין חלקים</label>
+    <label><input type="checkbox">ניהול טיימר, Heats ו־Staggers כשצריך</label>
+    <label><input type="checkbox">"מעט תור, הרבה חזרות" — כולם בתנועה, ניצול זמן מלא</label>
+  </div>
+  <div class="levels">
+    <div class="lvl" data-v="1"><div class="n">1</div><div class="t">מתחיל</div></div>
+    <div class="lvl" data-v="2"><div class="n">2</div><div class="t">מתפתח</div></div>
+    <div class="lvl" data-v="3"><span class="thr-badge">סף</span><div class="n">3</div><div class="t">מבוסס</div></div>
+    <div class="lvl" data-v="4"><div class="n">4</div><div class="t">מוביל</div></div>
+  </div>
+  <span class="lbl-s">הערה / דוגמה מהשיעור</span>
+  <textarea></textarea>
+</div>
+
+<!-- 3 -->
+<div class="domain" data-w="15">
+  <div class="dhead">
+    <div class="dnum">3</div>
+    <h2>הוראה (Teaching)</h2>
+    <span class="tag">מקצועיות</span>
+    <span class="weight">משקל 15%</span>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox">פירוק תרגיל לפרוגרסיות — מפשוט למורכב</label>
+    <label><input type="checkbox">קיואים קצרים, ספציפיים וניתנים לביצוע</label>
+    <label><input type="checkbox">מסביר את ה"למה" — מטרת האימון והסטימולוס</label>
+    <label><input type="checkbox">חימום כללי + ספציפי שמכין לתנועות של היום</label>
+  </div>
+  <div class="levels">
+    <div class="lvl" data-v="1"><div class="n">1</div><div class="t">מתחיל</div></div>
+    <div class="lvl" data-v="2"><div class="n">2</div><div class="t">מתפתח</div></div>
+    <div class="lvl" data-v="3"><span class="thr-badge">סף</span><div class="n">3</div><div class="t">מבוסס</div></div>
+    <div class="lvl" data-v="4"><div class="n">4</div><div class="t">מוביל</div></div>
+  </div>
+  <span class="lbl-s">הערה / דוגמה מהשיעור</span>
+  <textarea></textarea>
+</div>
+
+<!-- 4 -->
+<div class="domain" data-w="15">
+  <div class="dhead">
+    <div class="dnum">4</div>
+    <h2>ראייה (Seeing)</h2>
+    <span class="tag">מקצועיות</span>
+    <span class="weight">משקל 15%</span>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox">מיקום ותנועה בחלל — רואה את כולם, לא "נתקע" עם מתאמן אחד</label>
+    <label><input type="checkbox">מזהה את שגיאות התנועה העיקריות (נקודות ביצוע)</label>
+    <label><input type="checkbox">סורק גם בתוך ה־WOD, לא רק בחלק הטכני</label>
+  </div>
+  <div class="levels">
+    <div class="lvl" data-v="1"><div class="n">1</div><div class="t">מתחיל</div></div>
+    <div class="lvl" data-v="2"><div class="n">2</div><div class="t">מתפתח</div></div>
+    <div class="lvl" data-v="3"><span class="thr-badge">סף</span><div class="n">3</div><div class="t">מבוסס</div></div>
+    <div class="lvl" data-v="4"><div class="n">4</div><div class="t">מוביל</div></div>
+  </div>
+  <span class="lbl-s">הערה / דוגמה מהשיעור</span>
+  <textarea></textarea>
+</div>
+
+<!-- 5 -->
+<div class="domain" data-w="15">
+  <div class="dhead">
+    <div class="dnum">5</div>
+    <h2>תיקון וסקיילינג (Correcting)</h2>
+    <span class="tag">מקצועיות</span>
+    <span class="weight">משקל 15%</span>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox">סדר עדיפויות: בטיחות ← טכניקה ← אינטנסיביות</label>
+    <label><input type="checkbox">תיקון אחד בכל פעם — ובודק שהתיקון נקלט</label>
+    <label><input type="checkbox">סקיילינג ששומר על הסטימולוס — לכל רמה, ממתחיל ועד RX</label>
+    <label><input type="checkbox">מתקן בגובה העיניים, בלי לבייש מול הקבוצה</label>
+  </div>
+  <div class="levels">
+    <div class="lvl" data-v="1"><div class="n">1</div><div class="t">מתחיל</div></div>
+    <div class="lvl" data-v="2"><div class="n">2</div><div class="t">מתפתח</div></div>
+    <div class="lvl" data-v="3"><span class="thr-badge">סף</span><div class="n">3</div><div class="t">מבוסס</div></div>
+    <div class="lvl" data-v="4"><div class="n">4</div><div class="t">מוביל</div></div>
+  </div>
+  <span class="lbl-s">הערה / דוגמה מהשיעור</span>
+  <textarea></textarea>
+</div>
+
+<!-- 6 -->
+<div class="domain core" data-w="20">
+  <div class="dhead">
+    <div class="dnum">6</div>
+    <h2>הדגמה ומקצועיות אישית</h2>
+    <span class="star">★</span>
+    <span class="tag heart">ליבה · דוגמה אישית</span>
+    <span class="weight">משקל 20%</span>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox">הדגמה מדויקת בסטנדרט מלא (או בחירה חכמה של מתאמן מדגים)</label>
+    <label><input type="checkbox">חוקי המאמן — נוכחות, דייקנות, בלי טלפון</label>
+    <label><input type="checkbox">"אגו בבית" — מקבל ביקורת, שואל, לומד</label>
+    <label><input type="checkbox">מודל לערכים של הבאקס — "נופל לכל כדור" גם באימון שלו</label>
+  </div>
+  <div class="levels">
+    <div class="lvl" data-v="1"><div class="n">1</div><div class="t">מתחיל</div></div>
+    <div class="lvl" data-v="2"><div class="n">2</div><div class="t">מתפתח</div></div>
+    <div class="lvl" data-v="3"><span class="thr-badge">סף</span><div class="n">3</div><div class="t">מבוסס</div></div>
+    <div class="lvl" data-v="4"><div class="n">4</div><div class="t">מוביל</div></div>
+  </div>
+  <span class="lbl-s">הערה / דוגמה מהשיעור</span>
+  <textarea></textarea>
+</div>
+
+<div class="final">
+  <h2>🏁 הציון הסופי של המאמן</h2>
+  <div class="sub2">מתעדכן אוטומטית תוך כדי מילוי — הסימונים בוחרים רמה בכל תחום, והציון משוקלל לפי אחוזי המשקל. ציון 3 ומעלה = המאמן עומד בסף ויכול להעביר שיעורים לבד.</div>
+  <div class="bigscore">
+    <div class="num"><span id="score2">–</span><small> / 4</small></div>
+    <span class="status" id="status2">טרם דורג</span>
+  </div>
+  <div id="soloVerdict" style="font-size:14.5px; font-weight:700; margin-bottom:10px;"></div>
+  <div id="sumList"></div>
+</div>
+
+<div class="outcome">
+  <h2>הנאה — מדד התוצאה <span class="opt" style="background:rgba(255,255,255,.25); color:#fff;">רשות</span></h2>
+  <p>שימו לב: החלק הזה הוא לא על המאמן ולא נכנס לציון! אלו 3 שאלות על הקבוצה לאורך זמן — אם המתאמנים חוזרים, נהנים ומשתפרים, זה הסימן שהאימונים באמת עובדים. כתבו התרשמות חופשית קצרה (או דלגו).</p>
+  <div class="grid">
+    <div class="cell"><b>חוזרים?</b><input id="out1" placeholder="נוכחות / שימור"></div>
+    <div class="cell"><b>נהנים?</b><input id="out2" placeholder="אנרגיה / אווירה בשיעור"></div>
+    <div class="cell"><b>משתפרים?</b><input id="out3" placeholder="PRs / התקדמות לפי התוכנית"></div>
+  </div>
+</div>
+
+<div class="reflect">
+  <h2>③ רפלקציה משותפת + יעד לפעם הבאה <span class="req">חובה</span></h2>
+  <p>קודם המאמן: "איך זה הרגיש לך? מה היית משפר?" — ואז יעד קטן, קונקרטי ומדיד אחד לפעם הבאה (לא "תשתפר")</p>
+  <textarea id="goalText" placeholder="יעד אחד קונקרטי…"></textarea>
+  <div class="sig">
+    <div><label>חתימת המאמן</label><input id="sigCoach"></div>
+    <div><label>חתימת המעריך</label><input id="sigEval"></div>
+    <div><label>תאריך המעקב הבא</label><input type="date" id="nextDate"></div>
+  </div>
+</div>
+
+</div><!-- /viewFill -->
+
+<!-- ============ מסך היסטוריה וצוות ============ -->
+<div id="viewHist" class="view">
+  <div class="hcard">
+    <h2>📊 היסטוריה של מאמן</h2>
+    <div class="pick">
+      <select id="histCoach"><option value="">— בחר מאמן —</option></select>
+      <button class="refresh" id="refreshBtn" type="button">↻ רענן</button>
+    </div>
+    <div class="cloudstat" id="cloudStat">טוען נתונים מהענן…</div>
+  </div>
+
+  <div id="histBody"></div>
+
+  <div class="hcard">
+    <h2>👥 תמונת צוות מלאה <span class="opt">בעלים בלבד</span></h2>
+    <div id="teamWrap">
+      <div class="lockbox">
+        <p style="color:var(--muted); font-size:13px; margin-bottom:12px;">טבלה של כל הצוות — ציון אחרון, ממוצע וסטטוס סף לכל מאמן.</p>
+        <button id="ownerBtn" type="button">🔓 פתח תמונת צוות (קוד בעלים)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- סרגל ציון תחתון (מסך מילוי בלבד) -->
+<div class="scorebar" id="scorebar">
+  <div class="big"><span id="score">–</span><small> / 4</small></div>
+  <span class="status" id="status">טרם דורג</span>
+  <div class="bar"><i id="barFill"></i></div>
+  <span class="missing" id="missing"></span>
+  <div class="btns">
+    <button id="waBtn" type="button">💾 שמור ושלח</button>
+    <button id="copyBtn" type="button">העתק</button>
+    <button id="printBtn" type="button">PDF</button>
+  </div>
+</div>
+
+<div class="overlay" id="shareOverlay">
+  <div class="sheet">
+    <h3>נשמר בענן ✓ — והמשוב מוכן לשליחה 📤</h3>
+    <p id="saveState" style="color:var(--ok); font-weight:700;"></p>
+    <p id="shareWarn" style="color:var(--accent-dark); font-weight:600;"></p>
+    <p>ההודעה כבר הועתקה. לחצו על הכפתור הירוק — וואטסאפ ייפתח עם ההודעה, בחרו נמען ושלחו. אם ההודעה לא מופיעה שם — פשוט הדביקו (ההודעה בזיכרון ההעתקה).</p>
+    <textarea id="shareText" readonly></textarea>
+    <div class="row">
+      <button id="shareNative" type="button" style="flex:1; background:#25d366; color:#fff; font-size:14.5px; display:none;">📱 שיתוף מהטלפון (מומלץ)</button>
+      <a class="walink" id="waLink" href="#" target="_blank" rel="noopener">פתיחת וואטסאפ ←</a>
+    </div>
+    <div class="row">
+      <button id="copyBtn2" type="button" style="flex:1;">העתק שוב</button>
+      <button id="closeShare" type="button">סגור</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   הבאקס · הערכת מאמן — גרסה חיה
+   ------------------------------------------------------------
+   ☁️ ענן: Firebase RTDB משותף (אותו פרויקט של שאר אפליקציות הבאקס)
+   כל הגשה נשמרת כרשומה חדשה תחת coach-eval/submissions
+   🔒 קוד בעלים (תמונת צוות מלאה) — שנה כאן אם תרצה:
+   ============================================================ */
+const CLOUD = {
+  url:  "https://command-center-gal-default-rtdb.europe-west1.firebasedatabase.app",
+  node: "coach-eval",
+  ownerPin: "1007"    // ← קוד בעלים (גל בלבד) לתמונת הצוות המלאה
+};
+// רשימת מאמנים לזריעת הבורר (מצטרפים אליה כל שם חדש שמופיע בהגשות)
+const SEED_COACHES = ["נדב","פיני","טל","שקד","נועם","שנטל","דנה","שיר","לאה","טלי"];
+
+const LVL_NAME = { 1:'מתחיל', 2:'מתפתח', 3:'מבוסס', 4:'מוביל' };
+const domains = Array.from(document.querySelectorAll('.domain'));
+
+// הזרקת רמזי מילוי לכל תחום
+domains.forEach(d => {
+  const h1 = document.createElement('div');
+  h1.className = 'hint';
+  h1.innerHTML = 'סמנו ✓ על מה שראיתם — הרמה תיבחר אוטומטית לפי הסימונים';
+  d.querySelector('.checks').before(h1);
+  const h2 = document.createElement('div');
+  h2.className = 'hint';
+  h2.innerHTML = 'לא מסכימים עם הבחירה האוטומטית? לחצו על רמה אחרת — הלחיצה שלכם תמיד גוברת';
+  d.querySelector('.levels').before(h2);
+});
+
+// הצעת רמה אוטומטית לפי הסימונים — המעריך תמיד מחליט
+function updateSuggestion(d) {
+  const boxes = Array.from(d.querySelectorAll('.checks input'));
+  const n = boxes.filter(b => b.checked).length;
+  const lvls = d.querySelectorAll('.lvl');
+  lvls.forEach(l => { l.classList.remove('sug'); const b = l.querySelector('.sug-badge'); if (b) b.remove(); });
+  if (n === 0) {
+    if (d.dataset.manual !== '1') {
+      d.querySelectorAll('.lvl').forEach(l => l.classList.remove('sel'));
+      recompute();
+    }
+    return;
+  }
+  const sug = Math.min(4, Math.max(1, Math.round(1 + 3 * n / boxes.length)));
+  const target = d.querySelector(`.lvl[data-v="${sug}"]`);
+  target.classList.add('sug');
+  const badge = document.createElement('span');
+  badge.className = 'sug-badge';
+  badge.textContent = d.dataset.manual === '1' ? 'מוצע' : 'נבחר אוטומטית';
+  target.appendChild(badge);
+  if (d.dataset.manual !== '1') {
+    d.querySelectorAll('.lvl').forEach(l => l.classList.remove('sel'));
+    target.classList.add('sel');
+    recompute();
+  }
+}
+domains.forEach(d => {
+  d.querySelectorAll('.checks input').forEach(cb =>
+    cb.addEventListener('change', () => updateSuggestion(d)));
+});
+
+domains.forEach(d => {
+  d.querySelectorAll('.lvl').forEach(btn => {
+    btn.addEventListener('click', () => {
+      d.dataset.manual = '1';
+      const wasSel = btn.classList.contains('sel');
+      d.querySelectorAll('.lvl').forEach(b => b.classList.remove('sel'));
+      if (!wasSel) btn.classList.add('sel');
+      recompute();
+    });
+  });
+});
+
+function getRatings() {
+  return domains.map(d => {
+    const sel = d.querySelector('.lvl.sel');
+    return {
+      w: parseFloat(d.dataset.w),
+      v: sel ? parseInt(sel.dataset.v) : null,
+      name: d.querySelector('h2').textContent
+    };
+  });
+}
+
+function recompute() {
+  const r = getRatings();
+  const rated = r.filter(x => x.v !== null);
+  const missingEl = document.getElementById('missing');
+  const scoreEl = document.getElementById('score');
+  const statusEl = document.getElementById('status');
+  const barFill = document.getElementById('barFill');
+
+  if (rated.length === 0) {
+    scoreEl.textContent = '–';
+    statusEl.textContent = 'טרם דורג';
+    statusEl.className = 'status';
+    barFill.style.width = '0%';
+    missingEl.textContent = '';
+    document.getElementById('score2').textContent = '–';
+    const s0 = document.getElementById('status2');
+    s0.textContent = 'טרם דורג'; s0.className = 'status';
+    document.getElementById('soloVerdict').textContent = '';
+    document.getElementById('sumList').innerHTML = r.map((x, i) =>
+      `<div class="row2"><span>${i + 1}. ${x.name} <span style="color:var(--muted); font-size:11px;">(${x.w}%)</span></span><span class="val miss">טרם דורג — לחצו על רמה בתחום</span></div>`).join('');
+    return;
+  }
+  const wSum = rated.reduce((s, x) => s + x.w, 0);
+  const score = rated.reduce((s, x) => s + x.v * x.w, 0) / wSum;
+  scoreEl.textContent = score.toFixed(2);
+  barFill.style.width = (score / 4 * 100) + '%';
+
+  const missing = r.length - rated.length;
+  missingEl.textContent = missing > 0 ? `נותרו ${missing} תחומים לדירוג` : 'כל התחומים דורגו ✓';
+
+  if (score >= 3.5) { statusEl.textContent = 'מוביל'; statusEl.className = 'status lead'; }
+  else if (score >= 3) { statusEl.textContent = 'מעל הסף — מבוסס'; statusEl.className = 'status ok'; }
+  else { statusEl.textContent = 'מתחת לסף (3)'; statusEl.className = 'status'; }
+
+  document.getElementById('score2').textContent = scoreEl.textContent;
+  const s2 = document.getElementById('status2');
+  s2.textContent = statusEl.textContent;
+  s2.className = statusEl.className;
+  const verdict = document.getElementById('soloVerdict');
+  if (missing > 0) {
+    verdict.style.color = '#8a6410';
+    verdict.textContent = `⏳ כדי לקבל תשובה סופית — דרגו את כל 6 התחומים (נותרו ${missing})`;
+  } else if (score >= 3) {
+    verdict.style.color = 'var(--ok)';
+    verdict.textContent = '✅ עומד בסף — יכול להעביר אימונים לבד';
+  } else {
+    verdict.style.color = 'var(--accent-dark)';
+    verdict.textContent = '⛔ עדיין מתחת לסף — ממשיכים ללוות לפני שיעורים עצמאיים';
+  }
+  document.getElementById('sumList').innerHTML = r.map((x, i) =>
+    `<div class="row2"><span>${i + 1}. ${x.name} <span style="color:var(--muted); font-size:11px;">(${x.w}%)</span></span>` +
+    (x.v ? `<span class="val">${x.v} · ${LVL_NAME[x.v]}</span>` : `<span class="val miss">טרם דורג — לחצו על רמה בתחום</span>`) +
+    `</div>`).join('');
+}
+recompute();
+
+document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+function val(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+
+function buildSummary() {
+  const r = getRatings();
+  let txt = '🏋️ *הבאקס · הערכת מאמן*\n';
+  txt += `מאמן/ת: ${val('coachName') || '—'}\n`;
+  txt += `מעריך/ה: ${val('evalName') || '—'}\n`;
+  if (val('classInfo')) txt += `שיעור: ${val('classInfo')}\n`;
+  if (val('evalDate')) txt += `תאריך: ${val('evalDate')}\n`;
+  if (val('focusInput')) txt += `\n🔍 מוקד שהתבקש: ${val('focusInput')}\n`;
+  txt += '\n';
+  r.forEach((x, i) => {
+    txt += `${i + 1}. ${x.name}: ${x.v ? x.v + '/4 (' + LVL_NAME[x.v] + ')' : '—'}\n`;
+    const note = domains[i].querySelector('textarea').value.trim();
+    if (note) txt += `   📝 ${note}\n`;
+  });
+  const score = document.getElementById('score').textContent;
+  const status = document.getElementById('status').textContent;
+  if (score !== '–') txt += `\n*ציון משוקלל: ${score}/4* · ${status}\n`;
+  const outs = [];
+  if (val('out1')) outs.push(`חוזרים: ${val('out1')}`);
+  if (val('out2')) outs.push(`נהנים: ${val('out2')}`);
+  if (val('out3')) outs.push(`משתפרים: ${val('out3')}`);
+  if (outs.length) txt += `\nהנאה — מדד התוצאה: ${outs.join(' · ')}\n`;
+  const goal = val('goalText');
+  if (goal) txt += `\n🎯 *יעד לפעם הבאה:* ${goal}`;
+  return txt;
+}
+
+function legacyCopy(t) {
+  const ta = document.createElement('textarea');
+  ta.value = t;
+  ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+}
+function copyText(t) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(t).catch(() => legacyCopy(t));
+  }
+  legacyCopy(t);
+  return Promise.resolve();
+}
+
+function missingRequired() {
+  const miss = [];
+  if (!val('coachName')) miss.push('שם המאמן');
+  if (!val('evalName')) miss.push('שם המעריך');
+  const unrated = getRatings().filter(x => x.v === null).length;
+  if (unrated > 0) miss.push(`דירוג ב־${unrated} תחומים`);
+  if (!val('goalText')) miss.push('יעד לפעם הבאה');
+  return miss;
+}
+
+/* ====== בניית רשומה מובנית לשמירה בענן ====== */
+function buildRecord() {
+  const r = getRatings();
+  const rated = r.filter(x => x.v !== null);
+  let score = null, allRated = rated.length === r.length;
+  if (rated.length) {
+    const wSum = rated.reduce((s, x) => s + x.w, 0);
+    score = +(rated.reduce((s, x) => s + x.v * x.w, 0) / wSum).toFixed(2);
+  }
+  return {
+    coach: val('coachName'),
+    evaluator: val('evalName'),
+    classInfo: val('classInfo'),
+    date: val('evalDate'),
+    focus: val('focusInput'),
+    ratings: r.map((x, i) => ({ n: x.name, w: x.w, v: x.v, note: domains[i].querySelector('textarea').value.trim() })),
+    score: score,
+    allRated: allRated,
+    pass: (allRated && score !== null) ? (score >= 3) : null,
+    out1: val('out1'), out2: val('out2'), out3: val('out3'),
+    goal: val('goalText'),
+    sigCoach: val('sigCoach'), sigEval: val('sigEval'), nextDate: val('nextDate'),
+    ts: Date.now()
+  };
+}
+
+function saveRecord(rec) {
+  return fetch(`${CLOUD.url}/${CLOUD.node}/submissions.json`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(rec)
+  }).then(res => { if (!res.ok) throw new Error('save failed'); return res.json(); });
+}
+
+/* ====== שליחה: קודם שומרים בענן, אז פותחים שיתוף וואטסאפ ====== */
+function openShare() {
+  const txt = buildSummary();
+  copyText(txt);
+  document.getElementById('shareText').value = txt;
+  document.getElementById('waLink').href = 'https://wa.me/?text=' + encodeURIComponent(txt);
+  const miss = missingRequired();
+  document.getElementById('shareWarn').textContent =
+    miss.length ? '⚠️ שימו לב, עדיין חסר: ' + miss.join(', ') + '. אפשר לשלוח, אבל עדיף להשלים.' : '';
+  const saveEl = document.getElementById('saveState');
+  saveEl.textContent = '⏳ שומר בענן…'; saveEl.style.color = 'var(--muted)';
+  document.getElementById('shareOverlay').classList.add('show');
+
+  saveRecord(buildRecord())
+    .then(() => { saveEl.textContent = '✅ ההערכה נשמרה בענן — תופיע במסך ההיסטוריה'; saveEl.style.color = 'var(--ok)'; allSubs = null; })
+    .catch(() => { saveEl.textContent = '⚠️ השמירה בענן נכשלה (אין רשת?) — המשוב בוואטסאפ עדיין נשלח. אפשר לנסות שוב.'; saveEl.style.color = 'var(--accent-dark)'; });
+}
+
+document.getElementById('waBtn').addEventListener('click', openShare);
+
+if (navigator.share) {
+  const sn = document.getElementById('shareNative');
+  sn.style.display = 'block';
+  sn.addEventListener('click', () => {
+    navigator.share({ text: document.getElementById('shareText').value }).catch(() => {});
+  });
+}
+document.getElementById('closeShare').addEventListener('click', () =>
+  document.getElementById('shareOverlay').classList.remove('show'));
+document.getElementById('shareOverlay').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) e.currentTarget.classList.remove('show');
+});
+document.getElementById('copyBtn2').addEventListener('click', () => {
+  copyText(document.getElementById('shareText').value);
+  const b = document.getElementById('copyBtn2');
+  b.textContent = 'הועתק ✓';
+  setTimeout(() => b.textContent = 'העתק שוב', 1500);
+});
+
+document.getElementById('copyBtn').addEventListener('click', () => {
+  copyText(buildSummary()).then(() => {
+    const b = document.getElementById('copyBtn');
+    const orig = b.textContent;
+    b.textContent = 'הועתק ✓';
+    setTimeout(() => b.textContent = orig, 1500);
+  });
+});
+
+/* ============================================================
+   טאבים + היסטוריה + תמונת צוות
+   ============================================================ */
+let allSubs = null; // cache: [{key, ...rec}]
+
+function loadSubs(force) {
+  if (allSubs && !force) return Promise.resolve(allSubs);
+  return fetch(`${CLOUD.url}/${CLOUD.node}/submissions.json`)
+    .then(r => r.json())
+    .then(obj => {
+      allSubs = obj ? Object.keys(obj).map(k => Object.assign({ key: k }, obj[k])) : [];
+      allSubs.sort((a, b) => (a.ts || 0) - (b.ts || 0)); // ישן→חדש
+      return allSubs;
+    });
+}
+
+function coachNames(subs) {
+  const set = new Set(SEED_COACHES);
+  subs.forEach(s => { if (s.coach) set.add(s.coach); if (s.evaluator) set.add(s.evaluator); });
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'he'));
+}
+
+function fillDatalist(subs) {
+  const dl = document.getElementById('coachList');
+  dl.innerHTML = coachNames(subs).map(n => `<option value="${n}">`).join('');
+}
+
+function fmtDate(rec) {
+  if (rec.date) return rec.date.split('-').reverse().join('/');
+  if (rec.ts) { const d = new Date(rec.ts); return `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}`; }
+  return '—';
+}
+function scoreClass(sc) { return sc >= 3.5 ? 'lead' : sc >= 3 ? 'ok' : ''; }
+function passBadge(rec) {
+  if (!rec.allRated || rec.score === null) return '<span class="badge part">חלקי</span>';
+  return rec.pass ? '<span class="badge ok">✅ מעל הסף</span>' : '<span class="badge no">⛔ מתחת לסף</span>';
+}
+
+function renderHistoryFor(name) {
+  const body = document.getElementById('histBody');
+  if (!name) { body.innerHTML = '<div class="empty">בחרו מאמן מהרשימה כדי לראות את ההערכות שלו לאורך זמן.</div>'; return; }
+  const evals = (allSubs || []).filter(s => s.coach === name);
+  if (!evals.length) { body.innerHTML = `<div class="empty">אין עדיין הערכות ל<b>${name}</b>. אחרי ההגשה הראשונה זה יופיע כאן.</div>`; return; }
+  const newestFirst = evals.slice().reverse();
+  const last = newestFirst[0];
+  const scored = evals.filter(e => e.score !== null);
+
+  // תיבת "ציון אחרון"
+  let html = '';
+  const lastV = last.score !== null ? last.score.toFixed(2) : '—';
+  const verdict = (!last.allRated || last.score === null)
+      ? '<span class="verdict" style="background:#8a6410;">חלקי — לא כל התחומים דורגו</span>'
+      : (last.pass ? '<span class="verdict ok">✅ עומד בסף — יכול להעביר לבד</span>' : '<span class="verdict no">⛔ מתחת לסף</span>');
+  html += `<div class="lastbox">
+    <div class="who">ציון אחרון · ${name} · ${fmtDate(last)} · העריך: ${last.evaluator||'—'}</div>
+    <div class="row"><div class="num">${lastV}<small> / 4</small></div>${verdict}</div>
+    <div class="cnt">${evals.length} הערכות בסך הכל · ${scored.length} עם ציון מלא</div>`;
+
+  // מגמת ציונים
+  if (scored.length > 1) {
+    html += '<div class="trend">' + scored.map(e => {
+      const h = Math.max(6, Math.round((e.score / 4) * 54));
+      return `<div class="b"><i class="${scoreClass(e.score)}" style="height:${h}px"></i><span>${e.score.toFixed(1)}</span></div>`;
+    }).join('') + '</div>';
+  }
+  html += '</div>';
+
+  // רשימת הערכות
+  html += newestFirst.map((e, idx) => {
+    const rows = (e.ratings || []).map(rt =>
+      `<div class="drow"><span class="n">${rt.n}</span><span>${rt.v ? rt.v + ' · ' + LVL_NAME[rt.v] : '—'}${rt.note ? ' 📝' : ''}</span></div>` +
+      (rt.note ? `<div style="font-size:11.5px;color:var(--muted);margin:-2px 0 4px 0;">${rt.note}</div>` : '')
+    ).join('');
+    const sc = e.score !== null ? e.score.toFixed(2) : '—';
+    return `<div class="evrow">
+      <div class="top" data-i="${idx}">
+        <div><div class="sc">${sc}<small style="font-size:12px;color:var(--muted)"> / 4</small></div>
+        <div class="meta2">${fmtDate(e)} · העריך: ${e.evaluator||'—'}${e.classInfo ? ' · '+e.classInfo : ''}</div></div>
+        ${passBadge(e)}
+      </div>
+      <div class="detail">
+        ${e.focus ? `<div class="goal" style="background:#eef4ff;border-color:#cfe0ff;color:#33507a;">🔍 מוקד: ${e.focus}</div>` : ''}
+        ${rows}
+        ${e.goal ? `<div class="goal">🎯 יעד לפעם הבאה: ${e.goal}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  body.innerHTML = html;
+  body.querySelectorAll('.evrow .top').forEach(t => {
+    t.addEventListener('click', () => t.nextElementSibling.classList.toggle('show'));
+  });
+}
+
+function populateHistSelect() {
+  const sel = document.getElementById('histCoach');
+  const cur = sel.value;
+  const names = coachNames(allSubs || []).filter(n => (allSubs || []).some(s => s.coach === n));
+  sel.innerHTML = '<option value="">— בחר מאמן —</option>' + names.map(n => `<option value="${n}">${n}</option>`).join('');
+  if (names.includes(cur)) sel.value = cur;
+}
+
+document.getElementById('histCoach').addEventListener('change', e => renderHistoryFor(e.target.value));
+
+function refreshData() {
+  const cs = document.getElementById('cloudStat');
+  cs.textContent = 'טוען נתונים מהענן…';
+  return loadSubs(true).then(subs => {
+    fillDatalist(subs);
+    populateHistSelect();
+    renderHistoryFor(document.getElementById('histCoach').value);
+    if (ownerUnlocked) renderTeam();
+    cs.textContent = `☁️ ${subs.length} הערכות נשמרו · עודכן עכשיו`;
+  }).catch(() => { cs.textContent = '⚠️ בעיית רשת — לא הצלחתי לטעון מהענן.'; });
+}
+document.getElementById('refreshBtn').addEventListener('click', refreshData);
+
+/* ====== תמונת צוות (בעלים) ====== */
+let ownerUnlocked = false;
+function renderTeam() {
+  const wrap = document.getElementById('teamWrap');
+  const subs = (allSubs || []).filter(s => s.coach);
+  const byCoach = {};
+  subs.forEach(s => { (byCoach[s.coach] = byCoach[s.coach] || []).push(s); });
+  const names = Object.keys(byCoach).sort((a, b) => a.localeCompare(b, 'he'));
+  if (!names.length) { wrap.innerHTML = '<div class="empty">אין עדיין הערכות.</div>'; return; }
+  let rows = names.map(n => {
+    const list = byCoach[n].slice().sort((a, b) => (a.ts||0) - (b.ts||0));
+    const scored = list.filter(e => e.score !== null);
+    const last = list[list.length - 1];
+    const lastSc = last.score !== null ? last.score.toFixed(2) : '—';
+    const avg = scored.length ? (scored.reduce((s, e) => s + e.score, 0) / scored.length).toFixed(2) : '—';
+    let pill;
+    if (!last.allRated || last.score === null) pill = '<span class="pill part">חלקי</span>';
+    else pill = last.pass ? '<span class="pill ok">✅ סף</span>' : '<span class="pill no">⛔ מתחת</span>';
+    return `<tr><td class="name">${n}</td><td>${list.length}</td><td><b>${lastSc}</b></td><td>${avg}</td><td>${pill}</td></tr>`;
+  }).join('');
+  wrap.innerHTML = `<table class="team">
+    <thead><tr><th>מאמן</th><th>הערכות</th><th>אחרון</th><th>ממוצע</th><th>סטטוס</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+    <div class="cloudstat">מוצג לפי הציון האחרון של כל מאמן · סף = 3.0</div>`;
+}
+
+document.getElementById('ownerBtn').addEventListener('click', () => {
+  const pin = prompt('קוד בעלים לצפייה בתמונת הצוות המלאה:');
+  if (pin === null) return;
+  if (pin.trim() === CLOUD.ownerPin) {
+    ownerUnlocked = true;
+    sessionStorage.setItem('coachEvalOwner', '1');
+    loadSubs().then(renderTeam);
+  } else {
+    alert('קוד שגוי.');
+  }
+});
+if (sessionStorage.getItem('coachEvalOwner') === '1') ownerUnlocked = true;
+
+/* ====== מעבר בין טאבים ====== */
+const tabFill = document.getElementById('tabFill'), tabHist = document.getElementById('tabHist');
+const viewFill = document.getElementById('viewFill'), viewHist = document.getElementById('viewHist');
+const scorebar = document.getElementById('scorebar');
+function showFill() {
+  tabFill.classList.add('active'); tabHist.classList.remove('active');
+  viewFill.classList.add('active'); viewHist.classList.remove('active');
+  scorebar.style.display = '';
+}
+function showHist() {
+  tabHist.classList.add('active'); tabFill.classList.remove('active');
+  viewHist.classList.add('active'); viewFill.classList.remove('active');
+  scorebar.style.display = 'none';
+  refreshData();
+  if (ownerUnlocked) renderTeam();
+}
+tabFill.addEventListener('click', showFill);
+tabHist.addEventListener('click', showHist);
+
+/* ====== טעינה ראשונית: מאכלס את בורר השמות ברקע ====== */
+loadSubs().then(subs => fillDatalist(subs)).catch(() => fillDatalist([]));
+
+/* ברירת מחדל: תאריך היום בשדה התאריך */
+(function(){ const d = new Date(); const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; const el = document.getElementById('evalDate'); if (el && !el.value) el.value = iso; })();
+</script>
+</body>
+</html>
