@@ -434,6 +434,7 @@
     <h2>📊 היסטוריה של מאמן</h2>
     <div class="pick">
       <select id="histCoach"><option value="">— בחר מאמן —</option></select>
+      <button class="refresh" id="addCoachBtn" type="button">➕ הוסף מאמן</button>
       <button class="refresh" id="refreshBtn" type="button">↻ רענן</button>
     </div>
     <div class="cloudstat" id="cloudStat">טוען נתונים מהענן…</div>
@@ -780,8 +781,41 @@ function loadSubs(force) {
     });
 }
 
+// רשימת מאמנים שנוספה ידנית (נשמרת בענן, מסתנכרנת לכל המכשירים)
+let roster = [];
+function loadRoster(force) {
+  if (roster.length && !force) return Promise.resolve(roster);
+  return fetch(`${CLOUD.url}/${CLOUD.node}/roster.json`)
+    .then(r => r.json())
+    .then(obj => { roster = obj ? Object.values(obj).map(x => (x && x.name) ? x.name : x).filter(Boolean) : []; return roster; })
+    .catch(() => roster);
+}
+function addCoach() {
+  const name = prompt('שם המאמן להוספה לרשימה:');
+  if (name === null) return;
+  const nm = name.trim();
+  if (!nm) return;
+  if (coachNames(allSubs || []).includes(nm)) { alert('המאמן "' + nm + '" כבר ברשימה.'); return; }
+  const btn = document.getElementById('addCoachBtn');
+  btn.textContent = '⏳ מוסיף…'; btn.disabled = true;
+  fetch(`${CLOUD.url}/${CLOUD.node}/roster.json`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: nm, ts: Date.now() })
+  }).then(res => { if (!res.ok) throw new Error(); return res.json(); })
+    .then(() => {
+      roster.push(nm);
+      fillDatalist(allSubs || []);
+      populateHistSelect();
+      const sel = document.getElementById('histCoach'); sel.value = nm; renderHistoryFor(nm);
+      if (ownerUnlocked) renderTeam();
+      btn.textContent = '✓ נוסף'; setTimeout(() => { btn.textContent = '➕ הוסף מאמן'; btn.disabled = false; }, 1400);
+    })
+    .catch(() => { btn.textContent = '➕ הוסף מאמן'; btn.disabled = false; alert('ההוספה נכשלה (אין רשת?) — נסה שוב.'); });
+}
+
 function coachNames(subs) {
   const set = new Set(SEED_COACHES);
+  roster.forEach(n => set.add(n));
   subs.forEach(s => { if (s.coach) set.add(s.coach); if (s.evaluator) set.add(s.evaluator); });
   return Array.from(set).sort((a, b) => a.localeCompare(b, 'he'));
 }
@@ -861,7 +895,7 @@ function renderHistoryFor(name) {
 function populateHistSelect() {
   const sel = document.getElementById('histCoach');
   const cur = sel.value;
-  const names = coachNames(allSubs || []).filter(n => (allSubs || []).some(s => s.coach === n));
+  const names = coachNames(allSubs || []);
   sel.innerHTML = '<option value="">— בחר מאמן —</option>' + names.map(n => `<option value="${n}">${n}</option>`).join('');
   if (names.includes(cur)) sel.value = cur;
 }
@@ -871,7 +905,7 @@ document.getElementById('histCoach').addEventListener('change', e => renderHisto
 function refreshData() {
   const cs = document.getElementById('cloudStat');
   cs.textContent = 'טוען נתונים מהענן…';
-  return loadSubs(true).then(subs => {
+  return Promise.all([loadSubs(true), loadRoster(true)]).then(([subs]) => {
     fillDatalist(subs);
     populateHistSelect();
     renderHistoryFor(document.getElementById('histCoach').value);
@@ -880,6 +914,7 @@ function refreshData() {
   }).catch(() => { cs.textContent = '⚠️ בעיית רשת — לא הצלחתי לטעון מהענן.'; });
 }
 document.getElementById('refreshBtn').addEventListener('click', refreshData);
+document.getElementById('addCoachBtn').addEventListener('click', addCoach);
 
 /* ====== תמונת צוות (בעלים) ====== */
 let ownerUnlocked = false;
@@ -940,7 +975,7 @@ tabFill.addEventListener('click', showFill);
 tabHist.addEventListener('click', showHist);
 
 /* ====== טעינה ראשונית: מאכלס את בורר השמות ברקע ====== */
-loadSubs().then(subs => fillDatalist(subs)).catch(() => fillDatalist([]));
+Promise.all([loadSubs(), loadRoster()]).then(([subs]) => fillDatalist(subs)).catch(() => fillDatalist([]));
 
 /* ברירת מחדל: תאריך היום בשדה התאריך */
 (function(){ const d = new Date(); const iso = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; const el = document.getElementById('evalDate'); if (el && !el.value) el.value = iso; })();
