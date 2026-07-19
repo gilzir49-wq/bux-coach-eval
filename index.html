@@ -938,6 +938,7 @@ function loadIntoForm(rec) {
   recompute();
 }
 function editEval(key) {
+  if (!ownerUnlocked) { ensureOwner(); return; }
   const rec = (allSubs || []).find(s => s.key === key);
   if (!rec) return;
   editingKey = key; editingTs = rec.ts || Date.now();
@@ -953,6 +954,7 @@ function cancelEdit() {
   document.getElementById('waBtn').textContent = '💾 שמור ושלח';
 }
 function deleteEval(key) {
+  if (!ownerUnlocked) { ensureOwner(); return; }
   if (!confirm('למחוק את ההערכה הזו לצמיתות?')) return;
   cloudDelete(`submissions/${key}.json`)
     .then(() => { allSubs = null; return refreshData(); })
@@ -1029,10 +1031,10 @@ function renderHistoryFor(name) {
         ${rows}
         ${e.goal ? `<div class="goal">🎯 יעד לפעם הבאה: ${e.goal}</div>` : ''}
         ${e.editedAt ? `<div style="font-size:11px;color:var(--muted);margin-top:6px">✏️ עודכן</div>` : ''}
-        <div class="evactions">
+        ${ownerUnlocked ? `<div class="evactions">
           <button class="miniact" onclick="editEval('${e.key}')">✏️ ערוך</button>
           <button class="miniact del" onclick="deleteEval('${e.key}')">🗑 מחק הערכה</button>
-        </div>
+        </div>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -1066,7 +1068,7 @@ function refreshData() {
 }
 document.getElementById('refreshBtn').addEventListener('click', refreshData);
 document.getElementById('addCoachBtn').addEventListener('click', addCoach);
-document.getElementById('manageCoachBtn').addEventListener('click', openManage);
+document.getElementById('manageCoachBtn').addEventListener('click', () => ensureOwner(openManage));
 document.getElementById('closeManage').addEventListener('click', () => document.getElementById('manageOverlay').classList.remove('show'));
 document.getElementById('manageOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('show'); });
 document.getElementById('manageList').addEventListener('click', e => {
@@ -1102,16 +1104,23 @@ function renderTeam() {
     <div class="cloudstat">מוצג לפי הציון האחרון של כל מאמן · סף = 3.0</div>`;
 }
 
-document.getElementById('ownerBtn').addEventListener('click', () => {
-  const pin = prompt('קוד בעלים לצפייה בתמונת הצוות המלאה:');
+// שער בעלים משותף לכל פעולות הניהול (רשימת מאמנים + עריכה/מחיקת הערכה)
+function ensureOwner(cb) {
+  if (ownerUnlocked) { if (cb) cb(); return; }
+  const pin = prompt('קוד בעלים (ניהול מאמנים והערכות):');
   if (pin === null) return;
   if (pin.trim() === CLOUD.ownerPin) {
     ownerUnlocked = true;
     sessionStorage.setItem('coachEvalOwner', '1');
-    loadSubs().then(renderTeam);
+    renderHistoryFor(document.getElementById('histCoach').value); // חושף כפתורי עריכה/מחיקה
+    if (cb) cb();
   } else {
     alert('קוד שגוי.');
   }
+}
+
+document.getElementById('ownerBtn').addEventListener('click', () => {
+  ensureOwner(() => loadSubs().then(renderTeam));
 });
 if (sessionStorage.getItem('coachEvalOwner') === '1') ownerUnlocked = true;
 
