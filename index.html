@@ -178,6 +178,13 @@
   .evrow .drow .n{color:#555;}
   .evrow .goal{margin-top:8px; font-size:12.5px; background:#fdf6e7; border:1px solid #f0e2bd; border-radius:8px; padding:8px 10px; color:#7a6a3f;}
   .empty{text-align:center; color:var(--muted); font-size:13.5px; padding:24px 10px;}
+  .miniact{border:1px solid var(--line); background:#f4f3f0; color:#555; border-radius:9px; padding:7px 12px; font-size:12.5px; font-weight:700; cursor:pointer; font-family:inherit;}
+  .miniact.del{background:#fbe4e3; color:var(--accent-dark); border-color:#f3c9c7;}
+  .evactions{display:flex; gap:8px; margin-top:10px;}
+  .mrow{display:flex; justify-content:space-between; align-items:center; gap:10px; border:1px solid var(--line); border-radius:11px; padding:9px 12px; background:#fcfcfb;}
+  .mrow .mn{font-weight:700; font-size:14px;}
+  .editbanner{background:#eef4ff; border:1px solid #cfe0ff; border-radius:12px; padding:10px 14px; margin-bottom:12px; font-size:13.5px; color:#33507a; font-weight:600;}
+  .editbanner a{color:var(--accent-dark); font-weight:800;}
 
   table.team{width:100%; border-collapse:collapse; font-size:13px; margin-top:6px;}
   table.team th,table.team td{padding:8px 6px; text-align:center; border-bottom:1px solid var(--line);}
@@ -221,6 +228,10 @@
 
 <!-- ============ מסך מילוי ============ -->
 <div id="viewFill" class="view active">
+
+<div id="editBanner" class="editbanner" style="display:none">
+  ✏️ עורך הערכה קיימת — לחיצה על "עדכן ושלח" תעדכן אותה במקום ליצור חדשה. <a href="#" id="cancelEdit">בטל עריכה</a>
+</div>
 
 <div class="scale-card">
   <div class="chips">
@@ -435,6 +446,7 @@
     <div class="pick">
       <select id="histCoach"><option value="">— בחר מאמן —</option></select>
       <button class="refresh" id="addCoachBtn" type="button">➕ הוסף מאמן</button>
+      <button class="refresh" id="manageCoachBtn" type="button">⚙️ נהל</button>
       <button class="refresh" id="refreshBtn" type="button">↻ רענן</button>
     </div>
     <div class="cloudstat" id="cloudStat">טוען נתונים מהענן…</div>
@@ -481,6 +493,15 @@
       <button id="copyBtn2" type="button" style="flex:1;">העתק שוב</button>
       <button id="closeShare" type="button">סגור</button>
     </div>
+  </div>
+</div>
+
+<div class="overlay" id="manageOverlay">
+  <div class="sheet">
+    <h3>⚙️ ניהול רשימת המאמנים</h3>
+    <p>שנה שם מאמן (מתעדכן גם בכל ההערכות שלו) או מחק מאמן. מחיקה מוחקת גם את ההערכות שקיבל.</p>
+    <div id="manageList" style="display:flex; flex-direction:column; gap:8px; overflow:auto;"></div>
+    <div class="row"><button id="closeManage" type="button" style="flex:1;">סגור</button></div>
   </div>
 </div>
 
@@ -730,8 +751,18 @@ function openShare() {
   saveEl.textContent = '⏳ שומר בענן…'; saveEl.style.color = 'var(--muted)';
   document.getElementById('shareOverlay').classList.add('show');
 
-  saveRecord(buildRecord())
-    .then(() => { saveEl.textContent = '✅ ההערכה נשמרה בענן — תופיע במסך ההיסטוריה'; saveEl.style.color = 'var(--ok)'; allSubs = null; })
+  const wasEdit = !!editingKey;
+  const rec = buildRecord();
+  let saver;
+  if (wasEdit) {
+    rec.ts = editingTs; rec.editedAt = Date.now();
+    saver = fetch(`${CLOUD.url}/${CLOUD.node}/submissions/${editingKey}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rec) })
+      .then(res => { if (!res.ok) throw new Error(); return res.json(); });
+  } else {
+    saver = saveRecord(rec);
+  }
+  saver
+    .then(() => { saveEl.textContent = wasEdit ? '✅ ההערכה עודכנה בענן' : '✅ ההערכה נשמרה בענן — תופיע במסך ההיסטוריה'; saveEl.style.color = 'var(--ok)'; allSubs = null; if (wasEdit) cancelEdit(); })
     .catch(() => { saveEl.textContent = '⚠️ השמירה בענן נכשלה (אין רשת?) — המשוב בוואטסאפ עדיין נשלח. אפשר לנסות שוב.'; saveEl.style.color = 'var(--accent-dark)'; });
 }
 
@@ -783,13 +814,20 @@ function loadSubs(force) {
 
 // רשימת מאמנים שנוספה ידנית (נשמרת בענן, מסתנכרנת לכל המכשירים)
 let roster = [];
+let rosterEntries = []; // [{key,name}] — לניהול (שינוי שם/מחיקה)
 function loadRoster(force) {
-  if (roster.length && !force) return Promise.resolve(roster);
   return fetch(`${CLOUD.url}/${CLOUD.node}/roster.json`)
     .then(r => r.json())
-    .then(obj => { roster = obj ? Object.values(obj).map(x => (x && x.name) ? x.name : x).filter(Boolean) : []; return roster; })
+    .then(obj => {
+      rosterEntries = obj ? Object.keys(obj).map(k => ({ key: k, name: (obj[k] && obj[k].name) ? obj[k].name : obj[k] })).filter(e => e.name) : [];
+      roster = rosterEntries.map(e => e.name);
+      return roster;
+    })
     .catch(() => roster);
 }
+function escA(s){ return (''+s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function cloudPatch(path, obj){ return fetch(`${CLOUD.url}/${CLOUD.node}/${path}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(obj)}).then(r=>{ if(!r.ok) throw new Error(); return r.json(); }); }
+function cloudDelete(path){ return fetch(`${CLOUD.url}/${CLOUD.node}/${path}`, {method:'DELETE'}).then(r=>{ if(!r.ok) throw new Error(); return true; }); }
 function addCoach() {
   const name = prompt('שם המאמן להוספה לרשימה:');
   if (name === null) return;
@@ -811,6 +849,114 @@ function addCoach() {
       btn.textContent = '✓ נוסף'; setTimeout(() => { btn.textContent = '➕ הוסף מאמן'; btn.disabled = false; }, 1400);
     })
     .catch(() => { btn.textContent = '➕ הוסף מאמן'; btn.disabled = false; alert('ההוספה נכשלה (אין רשת?) — נסה שוב.'); });
+}
+
+/* ====== ניהול רשימת מאמנים (שינוי שם / מחיקה) ====== */
+function manageableCoaches() {
+  const set = new Set();
+  rosterEntries.forEach(e => set.add(e.name));
+  (allSubs || []).forEach(s => { if (s.coach) set.add(s.coach); });
+  return Array.from(set).sort((a, b) => a.localeCompare(b, 'he'));
+}
+function renderManage() {
+  const wrap = document.getElementById('manageList');
+  const names = manageableCoaches();
+  if (!names.length) { wrap.innerHTML = '<div class="empty">אין עדיין מאמנים לנהל. הוסף מאמן או מלא הערכה.</div>'; return; }
+  wrap.innerHTML = names.map(n => {
+    const cnt = (allSubs || []).filter(s => s.coach === n).length;
+    return `<div class="mrow"><span class="mn">${escA(n)}${cnt ? ` <small style="color:var(--muted);font-weight:600">· ${cnt} הערכות</small>` : ''}</span>
+      <span style="display:flex;gap:6px"><button class="miniact" data-act="rename" data-name="${escA(n)}">✏️ שם</button>
+      <button class="miniact del" data-act="del" data-name="${escA(n)}">🗑 מחק</button></span></div>`;
+  }).join('');
+}
+function openManage() {
+  document.getElementById('manageOverlay').classList.add('show');
+  const wrap = document.getElementById('manageList');
+  wrap.innerHTML = '<div class="empty">טוען…</div>';
+  Promise.all([loadSubs(true), loadRoster(true)]).then(() => renderManage());
+}
+function renameCoach(oldName) {
+  const nn = prompt('שם חדש למאמן "' + oldName + '":', oldName);
+  if (nn === null) return;
+  const nm = nn.trim();
+  if (!nm || nm === oldName) return;
+  const tasks = [];
+  rosterEntries.filter(e => e.name === oldName).forEach(e => tasks.push(cloudPatch(`roster/${e.key}.json`, { name: nm })));
+  (allSubs || []).forEach(s => {
+    const upd = {};
+    if (s.coach === oldName) upd.coach = nm;
+    if (s.evaluator === oldName) upd.evaluator = nm;
+    if (Object.keys(upd).length) tasks.push(cloudPatch(`submissions/${s.key}.json`, upd));
+  });
+  if (!tasks.length) return;
+  Promise.all(tasks)
+    .then(() => { allSubs = null; return Promise.all([loadSubs(true), loadRoster(true)]); })
+    .then(() => { fillDatalist(allSubs || []); populateHistSelect(); renderManage(); if (ownerUnlocked) renderTeam(); })
+    .catch(() => alert('שינוי השם נכשל — נסה שוב.'));
+}
+function deleteCoachFull(name) {
+  const cnt = (allSubs || []).filter(s => s.coach === name).length;
+  const msg = cnt ? `למחוק את "${name}" ואת ${cnt} ההערכות שקיבל — לצמיתות?` : `למחוק את "${name}" מהרשימה?`;
+  if (!confirm(msg)) return;
+  const tasks = [];
+  rosterEntries.filter(e => e.name === name).forEach(e => tasks.push(cloudDelete(`roster/${e.key}.json`)));
+  (allSubs || []).filter(s => s.coach === name).forEach(s => tasks.push(cloudDelete(`submissions/${s.key}.json`)));
+  if (!tasks.length) return;
+  Promise.all(tasks)
+    .then(() => { allSubs = null; return Promise.all([loadSubs(true), loadRoster(true)]); })
+    .then(() => {
+      fillDatalist(allSubs || []); populateHistSelect(); renderManage();
+      const sel = document.getElementById('histCoach'); if (sel.value === name) { sel.value = ''; renderHistoryFor(''); }
+      if (ownerUnlocked) renderTeam();
+    })
+    .catch(() => alert('המחיקה נכשלה — נסה שוב.'));
+}
+
+/* ====== עריכה / מחיקה של הערכה שמורה ====== */
+let editingKey = null, editingTs = null;
+function loadIntoForm(rec) {
+  document.getElementById('coachName').value = rec.coach || '';
+  document.getElementById('evalName').value = rec.evaluator || '';
+  document.getElementById('classInfo').value = rec.classInfo || '';
+  document.getElementById('evalDate').value = rec.date || '';
+  document.getElementById('focusInput').value = rec.focus || '';
+  document.getElementById('goalText').value = rec.goal || '';
+  document.getElementById('out1').value = rec.out1 || '';
+  document.getElementById('out2').value = rec.out2 || '';
+  document.getElementById('out3').value = rec.out3 || '';
+  document.getElementById('sigCoach').value = rec.sigCoach || '';
+  document.getElementById('sigEval').value = rec.sigEval || '';
+  document.getElementById('nextDate').value = rec.nextDate || '';
+  domains.forEach((d, i) => {
+    d.querySelectorAll('.checks input').forEach(cb => cb.checked = false);
+    d.querySelectorAll('.lvl').forEach(l => { l.classList.remove('sel', 'sug'); const b = l.querySelector('.sug-badge'); if (b) b.remove(); });
+    d.dataset.manual = '1';
+    const rt = (rec.ratings || [])[i];
+    if (rt && rt.v) { const t = d.querySelector('.lvl[data-v="' + rt.v + '"]'); if (t) t.classList.add('sel'); }
+    const ta = d.querySelector('textarea'); if (ta) ta.value = (rt && rt.note) ? rt.note : '';
+  });
+  recompute();
+}
+function editEval(key) {
+  const rec = (allSubs || []).find(s => s.key === key);
+  if (!rec) return;
+  editingKey = key; editingTs = rec.ts || Date.now();
+  loadIntoForm(rec);
+  document.getElementById('editBanner').style.display = 'block';
+  document.getElementById('waBtn').textContent = '💾 עדכן ושלח';
+  showFill();
+  window.scrollTo(0, 0);
+}
+function cancelEdit() {
+  editingKey = null; editingTs = null;
+  document.getElementById('editBanner').style.display = 'none';
+  document.getElementById('waBtn').textContent = '💾 שמור ושלח';
+}
+function deleteEval(key) {
+  if (!confirm('למחוק את ההערכה הזו לצמיתות?')) return;
+  cloudDelete(`submissions/${key}.json`)
+    .then(() => { allSubs = null; return refreshData(); })
+    .catch(() => alert('המחיקה נכשלה — נסה שוב.'));
 }
 
 function coachNames(subs) {
@@ -882,6 +1028,11 @@ function renderHistoryFor(name) {
         ${e.focus ? `<div class="goal" style="background:#eef4ff;border-color:#cfe0ff;color:#33507a;">🔍 מוקד: ${e.focus}</div>` : ''}
         ${rows}
         ${e.goal ? `<div class="goal">🎯 יעד לפעם הבאה: ${e.goal}</div>` : ''}
+        ${e.editedAt ? `<div style="font-size:11px;color:var(--muted);margin-top:6px">✏️ עודכן</div>` : ''}
+        <div class="evactions">
+          <button class="miniact" onclick="editEval('${e.key}')">✏️ ערוך</button>
+          <button class="miniact del" onclick="deleteEval('${e.key}')">🗑 מחק הערכה</button>
+        </div>
       </div>
     </div>`;
   }).join('');
@@ -915,6 +1066,15 @@ function refreshData() {
 }
 document.getElementById('refreshBtn').addEventListener('click', refreshData);
 document.getElementById('addCoachBtn').addEventListener('click', addCoach);
+document.getElementById('manageCoachBtn').addEventListener('click', openManage);
+document.getElementById('closeManage').addEventListener('click', () => document.getElementById('manageOverlay').classList.remove('show'));
+document.getElementById('manageOverlay').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.classList.remove('show'); });
+document.getElementById('manageList').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  if (b.dataset.act === 'rename') renameCoach(b.dataset.name);
+  else deleteCoachFull(b.dataset.name);
+});
+document.getElementById('cancelEdit').addEventListener('click', e => { e.preventDefault(); cancelEdit(); });
 
 /* ====== תמונת צוות (בעלים) ====== */
 let ownerUnlocked = false;
